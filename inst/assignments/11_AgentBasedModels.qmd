@@ -61,15 +61,15 @@ I <- rep(0,25)
 
 for (i in 1:25) {
   I[i] <- sum(epi_agents$state=="I")
-  epi_agents <- epi_agents %>%
+  epi_agents <- epi_agents |>
     mutate(state = ifelse(state=="S",
                           ifelse(rbinom(n(),1,1-(1-.01)^I[i]),"I","S"),
                           "R"))
 }
 
 
-HH_dists <- epi_agents%>%group_by(HH) %>%
-  summarize(I = sum(state=="R"), N=n(), AR=I/N) %>%
+HH_dists <- epi_agents |> group_by(HH) |>
+  summarize(I = sum(state=="R"), N=n(), AR=I/N) |>
   ungroup()
 ```
 ## Example 1: Not an agent based model?
@@ -84,7 +84,7 @@ table(epi_agents$state)
 ## Example 1: Not an agent based model?
 ```{r}
 
-HH_dists %>% ggplot(aes(x=AR)) + geom_histogram(bins=10)
+HH_dists |> ggplot(aes(x=AR)) + geom_histogram(bins=10)
 ```
 
 
@@ -113,35 +113,35 @@ for (i in 1:25) {
   I2_3[i] <- sum(epi_agents2[epi_agents2$office==3,]$state=="I")
   
   ##do infectious process in homes
-  epi_agents2 <- epi_agents2 %>% group_by(HH) %>%
+  epi_agents2 <- epi_agents2 |> group_by(HH) |>
     mutate(nw_I = (state=="S") * 
              (location=="home") * 
-             rbinom(n(),1, 1-(1-.25)^sum(state=="I" & location == "home"))) %>%
+             rbinom(n(),1, 1-(1-.25)^sum(state=="I" & location == "home"))) |>
     ungroup()
   
 
   
   ##do infectious process in office
-  epi_agents2 <- epi_agents2 %>% group_by(office) %>%
+  epi_agents2 <- epi_agents2 |> group_by(office) |>
     mutate(nw_I = nw_I + (state=="S") * 
              (location=="office") * 
-             rbinom(n(),1, 1-(1-.1)^sum(state=="I" & location == "office")))%>%
+             rbinom(n(),1, 1-(1-.1)^sum(state=="I" & location == "office"))) |>
     ungroup()
   
   ##update locations and states
-  epi_agents2 <- epi_agents2 %>%
+  epi_agents2 <- epi_agents2 |>
     mutate(state=ifelse(state=="I","R", ifelse(nw_I==1,"I",state)),
-           location = ifelse(runif(n())>0.5,"home","office")) %>%
+           location = ifelse(runif(n())>0.5,"home","office")) |>
            #location = sample(c("home","office"), 200, replace=T, 
-          #                         prob = c(.5, .5))) %>%
+          #                         prob = c(.5, .5))) |>
     
     select(-nw_I)
   
 }
 
 
-HH_dists2 <- epi_agents2%>%group_by(HH) %>%
-  summarize(I = sum(state=="R"), N=n(), AR=I/N) %>%
+HH_dists2 <- epi_agents2 |> group_by(HH) |>
+  summarize(I = sum(state=="R"), N=n(), AR=I/N) |>
   ungroup()
 
 ```
@@ -167,7 +167,7 @@ table(epi_agents2$state, epi_agents2$office)
 ## Example 2: Structured transmission
 ```{r}
 
-HH_dists2 %>% ggplot(aes(x=AR)) + geom_histogram(bins=10)
+HH_dists2 |> ggplot(aes(x=AR)) + geom_histogram(bins=10)
 ```
 
 ## Example 3: Differential behavior
@@ -195,34 +195,34 @@ for (i in 1:25) {
   I3_3[i] <- sum(epi_agents3[epi_agents2$office==3,]$state=="I")
   
   ##do infectious process in homes
-  epi_agents3 <- epi_agents3 %>% group_by(HH) %>%
+  epi_agents3 <- epi_agents3 |> group_by(HH) |>
     mutate(nw_I = (state=="S") * 
              (location=="home") * 
-             rbinom(n(),1, 1-(1-.25)^sum(state=="I" & location == "home"))) %>%
+             rbinom(n(),1, 1-(1-.25)^sum(state=="I" & location == "home"))) |>
     ungroup()
   
 
   
   ##do infectious process in office
-  epi_agents3 <- epi_agents3 %>% group_by(office) %>%
+  epi_agents3 <- epi_agents3 |> group_by(office) |>
     mutate(nw_I = nw_I + (state=="S") * 
              (location=="office") * 
-             rbinom(n(),1, 1-(1-.1)^sum(state=="I" & location == "office")))%>%
+             rbinom(n(),1, 1-(1-.1)^sum(state=="I" & location == "office"))) |>
     ungroup()
   
   ##update locations and states
-  epi_agents3 <- epi_agents3 %>%
+  epi_agents3 <- epi_agents3 |>
     mutate(state=ifelse(state=="I","R", ifelse(nw_I==1,"I",state)),
            location = ifelse(runif(n())>(0.5-.15*(state=="I")),"home",
-                             "office")) %>%
+                             "office")) |>
     
     select(-nw_I)
   
 }
 
 
-HH_dists3 <- epi_agents3%>%group_by(HH) %>%
-  summarize(I = sum(state=="R"), N=n(), AR=I/N) %>%
+HH_dists3 <- epi_agents3 |> group_by(HH) |>
+  summarize(I = sum(state=="R"), N=n(), AR=I/N) |>
   ungroup()
 
 ```
@@ -251,7 +251,7 @@ table(epi_agents3$state, epi_agents3$office)
 
 ```{r}
 
-HH_dists3 %>% ggplot(aes(x=AR)) + geom_histogram(bins=10)
+HH_dists3 |> ggplot(aes(x=AR)) + geom_histogram(bins=10)
 ```
 ## Why agent based model?
 

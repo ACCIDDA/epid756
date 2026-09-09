@@ -8,18 +8,18 @@ editor: visual
 
 There are three types of sources of uncertainty that commonly arise in infectious disease models:
 
--   Parameter uncertainty
--   Sampling uncertainty
--   Process uncertainty
+- Parameter uncertainty
+- Sampling uncertainty
+- Process uncertainty
 
 ## Parameter Uncertainty
 
--   Parameter uncertainty reflects our uncertainty about the underlying process being modeled.
--   This can include both uncertainty in the parameters and in the structure of the model itself
-    -   model structure uncertainty less often addressed
--   Sampling over parameter values in the usual way to do this
-    -   systematic exploration
-    -   random sampling
+- Parameter uncertainty reflects our uncertainty about the underlying process being modeled.
+- This can include both uncertainty in the parameters and in the structure of the model itself
+  - model structure uncertainty less often addressed
+- Sampling over parameter values in the usual way to do this
+  - systematic exploration
+  - random sampling
 
 ## Example: Systematic Exploration
 
@@ -38,8 +38,8 @@ for (R0 in seq(1.5,2.5, .1)) {
       tmp <- run_seir(365, 
                       c(S=9999,E=0,I=1,R=0),
                       c(beta=R0*gamma, gamma=gamma, mu=0, delta=1/latent_period))
-      res <- tmp %>% mutate(run=paste(R0,latent_period,sep=","),
-                            R0=R0,latent_period=latent_period)%>%
+      res <- tmp |> mutate(run=paste(R0,latent_period,sep=","),
+                            R0=R0,latent_period=latent_period) |>
         bind_rows(res)
   }
 }
@@ -49,15 +49,15 @@ for (R0 in seq(1.5,2.5, .1)) {
 ## Example: Systematic Exploration
 
 ```{r, echo=TRUE}
-res %>% filter(compartment=="Infected") %>% 
+res |> filter(compartment=="Infected") |> 
   ggplot(aes(x=time, y=count, group=run)) + geom_line() 
 ```
 
 ## Example: Systematic Exploration
 
 ```{r, echo=TRUE}
-res %>% filter(compartment=="Recovered") %>% group_by(run) %>% 
-  summarize(final_size=max(count)) %>% ggplot(aes(x=final_size)) + 
+res |> filter(compartment=="Recovered") |> group_by(run) |> 
+  summarize(final_size=max(count)) |> ggplot(aes(x=final_size)) + 
   geom_histogram(binwidth = 100) + xlim(0,10000)
 ```
 
@@ -77,7 +77,7 @@ for (i in 1:1000) {
   tmp <- run_seir(365, 
                   c(S=9999,E=0,I=1,R=0),
                   c(beta=R0*gamma, gamma=gamma, mu=0, delta=1/latent_period))
-  res2[[i]] <- tmp %>% mutate(run=paste(R0,latent_period,sep=","),
+  res2[[i]] <- tmp |> mutate(run=paste(R0,latent_period,sep=","),
                         R0=R0,latent_period=latent_period)
 }
 
@@ -88,15 +88,15 @@ res2 <- bind_rows(res2)
 ## Example: Random Exploration
 
 ```{r, echo=TRUE}
-res2 %>% filter(compartment=="Infected") %>% 
+res2 |> filter(compartment=="Infected") |> 
   ggplot(aes(x=time, y=count)) + geom_line(alpha=0.1,aes(group=run)) 
 ```
 
 ## Example: Random Sampling
 
 ```{r, echo=TRUE}
-res2 %>% filter(compartment=="Recovered") %>% group_by(run) %>% 
-  summarize(final_size=max(count)) %>% ggplot(aes(x=final_size)) + 
+res2 |> filter(compartment=="Recovered") |> group_by(run) |> 
+  summarize(final_size=max(count)) |> ggplot(aes(x=final_size)) + 
   geom_histogram(binwidth = 100) + xlim(0,10000)
 ```
 
@@ -104,9 +104,9 @@ res2 %>% filter(compartment=="Recovered") %>% group_by(run) %>%
 
 Sampling uncertainty represents uncertainty in the observation process. This is important because it reflects the noisy nature of the data we actually see.
 
--   This is the same sort of uncertainty that your normal confidence intervals, etc. represent
--   Also sometimes tied to explicit modeling of an observation process.
--   Generally considered more important in the fitting than forward simulation process.
+- This is the same sort of uncertainty that your normal confidence intervals, etc. represent
+- Also sometimes tied to explicit modeling of an observation process.
+- Generally considered more important in the fitting than forward simulation process.
 
 ## Sampling Uncertainty: Example
 
@@ -124,11 +124,11 @@ ec <-  run_seir(365,
 
 
 ## Sample to create clinic visits:
-obs <- ec %>% filter(compartment=="Infected") %>% 
+obs <- ec |> filter(compartment=="Infected") |> 
   mutate(compartment = "Observed", count=rpois(n(), count * 0.1))
 
 #bring together
-ec <- ec %>% bind_rows(obs)
+ec <- ec |> bind_rows(obs)
 
 
 
@@ -138,7 +138,7 @@ ec <- ec %>% bind_rows(obs)
 
 ```{r, echo=TRUE}
 
-ec %>% filter(compartment %in% c("Infected","Observed")) %>%
+ec |> filter(compartment %in% c("Infected","Observed")) |>
   ggplot(aes(x=time, y=count, color=compartment)) + geom_line()
 
 
@@ -150,7 +150,7 @@ ec %>% filter(compartment %in% c("Infected","Observed")) %>%
  
 obs2 <- list()
 for (i in 1:1000) {
-    obs2[[i]] <-  ec %>% filter(compartment=="Infected") %>% 
+    obs2[[i]] <-  ec |> filter(compartment=="Infected") |> 
       mutate(compartment = "Observed", count=rpois(n(), count * 0.1),
              run=i)
 }
@@ -163,10 +163,10 @@ obs2 <- bind_rows(obs2)
 
 
 
-obs2 %>% group_by(time) %>% 
+obs2 |> group_by(time) |> 
   summarize(med=median(count),
             p_95=quantile(count, p=0.95),
-            p_05=quantile(count,p=0.05)) %>%
+            p_05=quantile(count,p=0.05)) |>
   ggplot(aes(x=time, y=med)) + geom_line() + geom_ribbon(aes(ymin=p_05, ymax=p_95),alpha=0.1)
 ```
 
@@ -174,10 +174,10 @@ obs2 %>% group_by(time) %>%
 
 Process uncertainty captures uncertainty in the actual process of the epidemic.
 
--   Captures the fact that an epidemic is a random process
--   Critical when the number infected is small, less so when big.
--   Usually implemented using some sort of model that looks at discrete individuals
--   **We will spend next week discussing implementation**
+- Captures the fact that an epidemic is a random process
+- Critical when the number infected is small, less so when big.
+- Usually implemented using some sort of model that looks at discrete individuals
+- **We will spend next week discussing implementation**
 
 ## Process Uncertainty: Example 1
 
@@ -190,15 +190,15 @@ sims <- list()
 
 for (i in 1:1000) {
   sims[[i]] <- run_stoch_seir(325, c(S=999,E=0,I=1,R=0),
-                              c(beta=.5, gamma=1/4, delta=1/4),dt=.25) %>%
+                              c(beta=.5, gamma=1/4, delta=1/4),dt=.25) |>
     mutate(run=i)
 }
 
 sims <- bind_rows(sims)
 
 ##calculate the final sizes
-final_sizes <- sims %>% group_by(run) %>% 
-  filter(compartment=="Recovered") %>%
+final_sizes <- sims |> group_by(run) |> 
+  filter(compartment=="Recovered") |> 
   summarize(sz = max(count))
 
 ##get deterministic results for comparison
@@ -213,7 +213,7 @@ determ_final_sz <- max(filter(determ_res,compartment=="Recovered")$count)
 
 ```{r}
 
-final_sizes %>% ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
+final_sizes |> ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
   theme_minimal() + geom_vline(xintercept=determ_final_sz, color="Red")
 
 ```
@@ -225,7 +225,7 @@ Epidemics also may start faster than expected of take longer to get going.
 ```{r}
 tmp <- filter(determ_res, compartment=="Infected")
 
-sims %>% filter(compartment=="Infected") %>% 
+sims |> filter(compartment=="Infected") |> 
   ggplot(aes(x=time, y=count))+geom_line(alpha=0.05, aes(group=run))+
   #geom_smooth() +
   geom_line(data=tmp, color="red")
@@ -244,15 +244,15 @@ sims2 <- list()
 
 for (i in 1:1000) {
   sims2[[i]] <- run_stoch_seir(325, c(S=990,E=0,I=10,R=0),
-                              c(beta=.5, gamma=1/4, delta=1/4),dt=.25) %>%
+                              c(beta=.5, gamma=1/4, delta=1/4),dt=.25) |>
     mutate(run=i)
 }
 
 sims2 <- bind_rows(sims2)
 
 ##calculate the final sizes
-final_sizes2 <- sims2 %>% group_by(run) %>% 
-  filter(compartment=="Recovered") %>%
+final_sizes2 <- sims2 |> group_by(run) |> 
+  filter(compartment=="Recovered") |> 
   summarize(sz = max(count))
 
 ##get deterministic results for comparison
@@ -267,7 +267,7 @@ determ_final_sz2 <- max(filter(determ_res,compartment=="Recovered")$count)
 
 ```{r}
 
-final_sizes2 %>% ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
+final_sizes2 |> ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
   theme_minimal() + geom_vline(xintercept=determ_final_sz, color="Red")+
   xlim(1,1000)
 
@@ -278,7 +278,7 @@ final_sizes2 %>% ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
 ```{r}
 tmp <- filter(determ_res2, compartment=="Infected")
 
-sims2 %>% filter(compartment=="Infected") %>% 
+sims2 |> filter(compartment=="Infected") |> 
   ggplot(aes(x=time, y=count))+geom_line(alpha=0.05, aes(group=run))+
   #geom_smooth() +
   geom_line(data=tmp, color="red")
@@ -297,15 +297,15 @@ sims3 <- list()
 
 for (i in 1:1000) {
   sims3[[i]] <- run_stoch_seir(325, c(S=999,E=0,I=1,R=0),
-                              c(beta=.95/4, gamma=1/4, delta=1/4),dt=.25) %>%
+                              c(beta=.95/4, gamma=1/4, delta=1/4),dt=.25) |>
     mutate(run=i)
 }
 
 sims3 <- bind_rows(sims3)
 
 ##calculate the final sizes
-final_sizes3 <- sims3 %>% group_by(run) %>% 
-  filter(compartment=="Recovered") %>%
+final_sizes3 <- sims3 |> group_by(run) |> 
+  filter(compartment=="Recovered") |> 
   summarize(sz = max(count))
 
 
@@ -315,7 +315,7 @@ final_sizes3 <- sims3 %>% group_by(run) %>%
 
 ```{r}
 
-final_sizes3 %>% ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
+final_sizes3 |> ggplot(aes(x=sz)) +geom_histogram(binwidth = 10)+
   theme_minimal() 
 
 ```

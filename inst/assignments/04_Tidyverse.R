@@ -58,15 +58,15 @@ summarize(df, mean(vax_hx), mean(vax_current, na.rm = TRUE)) # reduces multiple 
 mutate(df, followup = ifelse(is.na(vax_current), TRUE, FALSE)) # create new columns (variables)
 group_by(df, vax_hx) # changes scope of subsequent functions: operate group-by-group instead of entire dataset
 
-# the beauty of dplyr is using the pipe (%>%) to combine multiple verbs
+# the beauty of dplyr is using the pipe (|>) to combine multiple verbs
 # pass the object on the left-hand side of the pipe as the first argument of the function on the right-hand side
 
-df %>% select(vax_current)
+df |> select(vax_current)
 # is the same as
 select(df, vax_current)
 
-df  %>%
-  group_by(vax_current) %>%
+df |>
+  group_by(vax_current) |>
   summarize(n(), mean(vax_hx))
 # is the same as
 summarise(group_by(df, vax_current), n(), mean(vax_hx))
@@ -77,7 +77,7 @@ summarise(group_by(df, vax_current), n(), mean(vax_hx))
 # create new variable for age group in 5-year increments using conditional logic
 # if_else is dplyr version of ifelse from base R
 # case_when is dplyr function to evaluate >1 ifelse/if_else statements (avoids nested statements)
-df <- df %>%
+df <- df |>
   mutate(age_group = case_when(age <  70 ~ "65-69",
                                age >= 70 & age < 75 ~ "70-74",
                                age >= 75 & age < 80 ~ "75-79",
@@ -88,34 +88,34 @@ df <- df %>%
 # cut_interval, cut_number, cut_width from ggplot2
 
 # check coding of age groups
-df %>%
-  group_by(age_group) %>%
+df |>
+  group_by(age_group) |>
   summarise(n = n(), min = min(age), max = max(age)) # naming new columns created with summarise
 
-check <- df %>%
-  select(id, age, age_group) %>%
-  filter(age >=69.9 & age <70) %>%
-  arrange(age) %>%
+check <- df |>
+  select(id, age, age_group) |>
+  filter(age >=69.9 & age <70) |>
+  arrange(age) |>
   mutate(round(age, digits = 1))
 
 # assess vaccination history by age group
-df %>%
-  group_by(age_group) %>%
+df |>
+  group_by(age_group) |>
   summarise(n = n(),
             n_vax_hx = sum(vax_hx),
             prop_vax_hx = n_vax_hx/n)
 # assess current vaccination by age group, consider missing data
-df %>%
-  group_by(age_group) %>%
+df |>
+  group_by(age_group) |>
   summarise(n = n(),
             n_missing = sum(is.na(vax_current)),
             n_vax_current = sum(vax_current, na.rm = T),
             prop_vax_nonmissing = n_vax_current/(n-n_missing),
             prop_vax_all = n_vax_current/n)
 # complete case analysis
-df %>%
-  filter(!is.na(vax_current)) %>%
-  group_by(age_group) %>%
+df |>
+  filter(!is.na(vax_current)) |>
+  group_by(age_group) |>
   summarise(n = n(),
             n_vax_current = sum(vax_current),
             prop_vax_current = n_vax_current/n)
@@ -156,17 +156,17 @@ ggplot(df, aes(x = age, # example of recoding vax_current as factor within ggplo
 #### Putting it all together: Examples of combining dplyr with ggplot ####
 
 # pipe from dplyr to ggplot to manipulate/summarize data for plotting
-df %>%
-  filter(!is.na(vax_current)) %>% # can recode factors inside or outside of ggplot function
-  mutate(vax_current_f = factor(vax_current, levels = c(1,0), labels = c("Yes", "No"))) %>%
+df |>
+  filter(!is.na(vax_current)) |> # can recode factors inside or outside of ggplot function
+  mutate(vax_current_f = factor(vax_current, levels = c(1,0), labels = c("Yes", "No"))) |>
   ggplot(aes(x = age, fill = factor(vax_current_f))) +
   geom_density(alpha = 0.5) +
   labs(x = "Age in years", fill = "Current vaccination") +
   theme_classic()
 
 # it can be useful to save a new object with recoded variables or subsetted observations for plotting - especially if that version is used across multiple plots
-df_for_plot <- df %>%
-  filter(!is.na(vax_current)) %>%  # exclude missing data
+df_for_plot <- df |>
+  filter(!is.na(vax_current)) |>  # exclude missing data
   mutate(vax_current_f = factor(vax_current,  # recode factor variables
                                 levels = c(1,0),
                                 labels = c("Yes", "No")),
@@ -174,9 +174,9 @@ df_for_plot <- df %>%
                            levels = c(1,0),
                            labels = c("Vaccinated in prior 3 yr", "Not vaccinated in prior 3 yr")))
 
-df_for_plot %>%
-  group_by(age_group, vax_hx_f) %>%
-  summarise(n = n(), prop_vax_current = mean(vax_current)) %>%  # summary statistics to plot
+df_for_plot |>
+  group_by(age_group, vax_hx_f) |>
+  summarise(n = n(), prop_vax_current = mean(vax_current)) |>  # summary statistics to plot
   ggplot(aes(x = age_group, y = prop_vax_current, fill = vax_hx_f)) +
   geom_bar(stat = "identity",  # plot proportions already calculated
            position = "dodge", # bars plotted next to each other rather than stacked
